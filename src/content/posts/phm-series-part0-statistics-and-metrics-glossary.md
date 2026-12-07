@@ -31,19 +31,21 @@ ADsP나 기초 머신러닝을 공부했더라도 막상 시계열 이상탐지 
   med_val = np.median(x)     # 정렬 후 가운데 값 -> 11.0
   ```
 
-### 분산(Variance), 표준편차(Std) vs MAD(`1.4826 × MAD`)
+### 분산(Var, Variance), 표준편차(Std, Standard Deviation) vs MAD(Median Absolute Deviation, 중앙값 절대편차)
 
-- **한 줄 직관**: 분산과 표준편차는 평균에서 떨어진 거리를 **제곱**해 평균 낸 퍼짐이라 극단치 하나에 크게 부풀어 오른다. 반면 **`MAD`(중앙값 절대편차)**는 중앙값에서 떨어진 절대 거리의 중앙값이므로 극단치에 강하다. 앞에 `1.4826`을 곱하면 정규분포일 때 표준편차와 같은 눈금으로 환산된다.
+- **한 줄 직관**: 분산과 표준편차는 평균에서 떨어진 거리를 **제곱**해 평균 낸 퍼짐이라 극단치 하나에 크게 부풀어 오른다. 반면 **`MAD`(Median Absolute Deviation, 중앙값 절대편차)**는 중앙값에서 떨어진 절대 거리의 중앙값이므로 극단치에 강하다. 앞에 `1.4826`을 곱하면 정규분포일 때 표준편차와 같은 눈금으로 환산된다.
 - **수식**:
   $$\sigma^2 = \frac{1}{n} \sum_{i=1}^{n} (x_i - \bar{x})^2, \qquad \sigma = \sqrt{\sigma^2}$$
   $$\text{MAD} = \text{median}\!\left(\lvert x_i - \text{median}(x) \rvert\right), \qquad \hat{\sigma}_{\text{MAD}} = 1.4826 \times \text{MAD}$$
-  여기서 $\sigma^2$는 분산, $\sigma$는 표준편차(표본 표준편차는 분모에 $n - 1$ 사용), $\lvert \cdot \rvert$는 절댓값, $\hat{\sigma}_{\text{MAD}}$는 `MAD`를 표준편차 눈금으로 환산한 강건 산포 추정치다.
+  여기서 $\sigma^2$는 분산, $\sigma$는 표준편차, $\lvert \cdot \rvert$는 절댓값이다. $\hat{\sigma}_{\text{MAD}}$는 `MAD`를 표준편차와 같은 눈금으로 맞춘 **극단치에 덜 흔들리는 퍼짐 크기 추정값(강건 산포 추정치)**이다.
+  - **표본 분산과 표준편차의 분모에 왜 `n - 1`을 쓰는가**: 실제로 `n - 1`은 분산 식의 분모에 들어가며, 거기에 루트를 씌우면 표본 표준편차($s = \sqrt{\frac{1}{n-1}\sum(x_i - \bar{x})^2}$)가 된다. 모집단의 진짜 평균 $\mu$를 몰라 표본 평균 $\bar{x}$를 대신 쓰면, 표본 점들은 진짜 평균보다 자기 표본 평균에 항상 조금 더 가까이 몰려 편차 제곱합이 실제보다 작게 나온다. 분모를 `n` 대신 `n - 1`(자유도)로 나누어 값을 살짝 키워 주어야 실제 모분산 크기를 치우침 없이 추정할 수 있다.
+  - **왜 `MAD`를 그냥 쓰지 않고 `1.4826`을 곱해 표준편차 눈금으로 맞추는가**: 이상탐지에서 흔히 쓰는 Z-score(`3σ` 이상이면 이상치 등)는 모두 **표준편차($1\sigma$) 눈금**을 기준으로 정해져 있다. 정규분포에서 평균 기준 $\pm 1.00\sigma$ 안에는 전체의 약 `68%`가 들어오지만, `MAD`는 정의상 중앙 `50%`(왼쪽 25% + 오른쪽 25%)가 들어오는 반폭을 재므로 $\pm 0.6745\sigma$ 크기로 작게 나온다($\text{MAD} \approx 0.6745\sigma$). 만약 `MAD`를 그대로 분모에 넣으면 눈금이 짧아 정상 점수도 `1.48배` 부풀려져 오탐이 늘어난다. 따라서 양변을 `0.6745`로 나눈 역수($1 / 0.6745 \approx 1.4826$)를 곱해 `1σ`와 같은 길이로 맞추면, 기존 `3σ` 기준을 그대로 쓰면서도 극단치에 망가지지 않는 대체 지표가 된다.
 - **손계산 예시**: `[10, 10, 11, 12, 27]`(평균 `14`, 중앙값 `11`)에서
-  - 평균 편차는 `[-4, -4, -3, -2, +13]`, 제곱은 `[16, 16, 9, 4, 169]`(합 `214`)이다. 모분산은 `214 / 5 = 42.8`, **표준편차는 $\sqrt{42.8} \approx 6.54$**다(분모를 `n - 1 = 4`로 쓰는 표본 표준편차는 `7.31`).
+  - 평균 편차는 `[-4, -4, -3, -2, +13]`, 제곱은 `[16, 16, 9, 4, 169]`(합 `214`)이다. 모분산은 `214 / 5 = 42.8`, **모표준편차는 $\sqrt{42.8} \approx 6.54$**다(분산 분모에 `n - 1 = 4`를 넣은 표본분산은 `53.5`, 표본표준편차는 $\sqrt{53.5} \approx 7.31$).
   - 중앙값 `11`과의 절댓값 거리는 `[1, 1, 0, 1, 16]`이고 정렬하면 `[0, 1, 1, 1, 16]`이다. 가운데 값인 **`MAD = 1.0`**, **`1.4826 × MAD = 1.48`**로 극단치 `27`에 흔들리지 않는다.
 - **NumPy 1줄 코드**:
   ```python
-  # ddof=0은 모표준편차(분모 n), ddof=1은 표본표준편차(분모 n-1)
+  # ddof=0은 모표준편차(분산 분모 n), ddof=1은 표본표준편차(분산 분모 n-1)
   std_val = np.std(x, ddof=0)                                # 6.54
   mad_scaled = 1.4826 * np.median(np.abs(x - np.median(x)))  # 1.48
   ```
@@ -81,22 +83,24 @@ ADsP나 기초 머신러닝을 공부했더라도 막상 시계열 이상탐지 
   residual = y_true - y_pred  # [0., 2., 4.]
   ```
 
-### MAE vs RMS / RMSE
+### MAE(Mean Absolute Error) vs RMSE(Root Mean Squared Error) vs RMS(Root Mean Square)
 
-- **한 줄 직관**: **MAE**는 잔차의 절댓값을 그대로 평균 내어 모든 오차를 같은 무게로 다룬다. **RMSE**는 잔차를 제곱해 평균 낸 뒤 루트를 씌우므로 **큰 오차 하나에 훨씬 강한 벌점**을 준다. 기준선이 `0`인 신호 자체의 크기(에너지)에 제곱 평균 루트를 씌우면 **`RMS`**라고 부른다.
+- **한 줄 직관**: **MAE(Mean Absolute Error, 평균 절대 오차)**와 **RMSE(Root Mean Squared Error, 제곱근 평균제곱오차)**는 둘 다 "기준값($\hat{y}$)에서 얼마나 틀렸는가(오차)"를 재는 지표다. MAE는 오차의 절댓값을 고르게 평균 내고, RMSE는 오차를 제곱해 평균 낸 뒤 루트를 씌워 **큰 오차 하나에 더 강한 벌점**을 준다. 반면 **RMS(Root Mean Square, 제곱평균제곱근)**는 오차가 아니라 **진동이나 교류 전류처럼 `+`와 `-`를 오가는 신호 $x$ 자체의 크기(에너지)**를 재는 지표다. 위아래로 흔들리는 신호를 그냥 평균 내면 `+`와 `-`가 상쇄되어 `0`이 되므로, 제곱으로 부호를 없앤 뒤 평균과 루트를 취해 실제 진폭 크기를 구한다. 즉 **RMSE는 잔차($y - \hat{y}$)에 RMS를 적용한 것**이다.
 - **수식**:
   $$\text{MAE} = \frac{1}{n} \sum_{i=1}^{n} \lvert y_i - \hat{y}_i \rvert, \qquad \text{RMSE} = \sqrt{\frac{1}{n} \sum_{i=1}^{n} (y_i - \hat{y}_i)^2}, \qquad \text{RMS}(x) = \sqrt{\frac{1}{n} \sum_{i=1}^{n} x_i^2}$$
-  여기서 $n$은 시점(표본) 개수, $y_i - \hat{y}_i$는 각 시점의 잔차, $x_i$는 신호 값이다.
-- **손계산 예시**: 위 잔차 `[0, +2, +4]`에서
-  - **`MAE`** = `(0 + 2 + 4) / 3 = 2.00`
-  - **`RMSE`** = $\sqrt{(0^2 + 2^2 + 4^2) / 3} = \sqrt{20 / 3} \approx 2.58$ (큰 오차 `4`가 제곱 `16`으로 커져 `MAE`보다 높게 나온다)
+  여기서 $n$은 시점(표본) 개수, $y_i - \hat{y}_i$는 각 시점의 잔차(오차), $x_i$는 기준값 없이 신호 자체를 측정한 값이다.
+- **손계산 예시**:
+  - 오차 비교(잔차 `[0, +2, +4]`): **`MAE`** = `(0 + 2 + 4) / 3 = 2.00`, **`RMSE`** = $\sqrt{(0^2 + 2^2 + 4^2) / 3} = \sqrt{20 / 3} \approx 2.58$ (큰 오차 `4`가 제곱 `16`으로 커져 `MAE`보다 크다).
+  - 신호 크기 비교(진동 신호 `x = [-2, +2, -2, +2]`): 단순 평균은 `0.0`이지만, 제곱 `[4, 4, 4, 4]`의 평균(`4`)에 루트를 씌운 **`RMS(x) = 2.00`**으로 흔들림의 세기를 정확히 포착한다.
 - **NumPy 1줄 코드**:
   ```python
-  mae = np.mean(np.abs(residual))          # 절댓값 평균 -> 2.00
-  rmse = np.sqrt(np.mean(residual ** 2))   # 제곱 평균의 제곱근 -> 2.58
+  mae = np.mean(np.abs(residual))                 # 오차 절댓값 평균 -> 2.00
+  rmse = np.sqrt(np.mean(residual ** 2))          # 오차의 제곱평균제곱근 -> 2.58
+  vib = np.array([-2.0, 2.0, -2.0, 2.0])
+  rms_sig = np.sqrt(np.mean(vib ** 2))            # 진동 신호 자체 크기 -> 2.00 (단순 평균은 0.0)
   ```
 
-### OLS(최소제곱법, Ordinary Least Squares)
+### OLS(Ordinary Least Squares, 최소제곱법)
 
 - **한 줄 직관**: 잔차의 제곱합 $\sum_{i=1}^{n} (y_i - \hat{y}_i)^2$을 가장 작게 만드는 기본 선형회귀 직선을 찾는 방법이다. `RMSE`와 마찬가지로 오차를 제곱해 줄이려 하므로, **단 한 점만 크게 튀어도 직선 기울기 전체가 그쪽으로 끌려가는 성질**이 있다(6편에서 이상치에 강한 `Theil-Sen` 추세선을 대신 쓰는 이유다).
 - **NumPy 1줄 코드**:
@@ -106,7 +110,7 @@ ADsP나 기초 머신러닝을 공부했더라도 막상 시계열 이상탐지 
   slope, intercept = np.polyfit(t_idx, y_ols, deg=1)  # 잔차 제곱합 최소 직선 -> 기울기 4.60
   ```
 
-### Z-score 표준화(Standardization)
+### 표준화(Z-score, Standardization)
 
 - **한 줄 직관**: 단위가 다른 센서(초, kPa, RPM)에서 단위를 지우고, **"평균에서 표준편차 몇 칸만큼 떨어져 있는가"**라는 공통 눈금으로 바꾸는 연산이다.
 - **수식**:
@@ -119,7 +123,7 @@ ADsP나 기초 머신러닝을 공부했더라도 막상 시계열 이상탐지 
   z_scores = (vals - np.mean(vals)) / np.std(vals)  # [-1.22, 0.0, 1.22]
   ```
 
-### 유클리드 거리 vs 마할라노비스 거리 맛보기
+### 유클리드 거리(Euclidean Distance) vs 마할라노비스 거리(Mahalanobis Distance) 맛보기
 
 - **한 줄 직관**: **유클리드 거리**는 자로 잰 직선 거리라 모든 변수의 흔들림 크기를 똑같이 취급한다. **마할라노비스 거리**는 각 방향의 분산(공분산 행렬 $\Sigma$)으로 나누어 거리를 재므로, 평소 거의 안 흔들리는 방향에서 조금만 벗어나도 거리를 크게 매긴다. 수식에 나오는 역행렬 $\Sigma^{-1}$는 다차원 공간에서 **"분산으로 나눈다"**는 뜻으로 이해하면 충분하다.
 - **수식**:
@@ -140,7 +144,7 @@ ADsP나 기초 머신러닝을 공부했더라도 막상 시계열 이상탐지 
 
 ## 3. 관계와 변동 분해
 
-### 공분산(Covariance) vs 피어슨 상관계수(Pearson Correlation)
+### 공분산(Cov, Covariance) vs 피어슨 상관계수(r, Pearson Correlation Coefficient)
 
 - **한 줄 직관**: **공분산**은 두 변수가 같은 방향으로 함께 움직이는지(`+`) 반대로 움직이는지(`-`) 보여 주지만, 센서 단위를 바꾸면 숫자 크기가 같이 커진다. **피어슨 상관계수($r$)**는 공분산을 두 변수의 표준편차로 나누어 **단위만 깔끔하게 지운 값**이며 항상 `-1`과 `+1` 사이에 놓인다.
 - **수식**:
@@ -166,9 +170,9 @@ ADsP나 기초 머신러닝을 공부했더라도 막상 시계열 이상탐지 
   autocorr_lag1 = np.corrcoef(series[:-1], series[1:])[0, 1]  # 1시점 시차 상관계수 -> 0.99
   ```
 
-### 제곱합(`SS_total`, `SS_between`)과 설명력($\eta^2$)
+### 제곱합(SS, Sum of Squares: `SS_total`, `SS_between`)과 설명력($\eta^2$, Eta-Squared)
 
-- **한 줄 직관**: **`SS`(Sum of Squares, 제곱합)**는 "데이터가 평균에서 얼마나 흩어져 있는지"를 제곱해 다 더한 흩어짐 총량이다. 전체 흩어짐(`SS_total`) 중에서 그룹(유닛, 레시피) 평균 차이만으로 설명되는 몫(`SS_between`)의 비율이 **에타 제곱($\eta^2$)**이다.
+- **한 줄 직관**: **`SS`(Sum of Squares, 제곱합)**는 "데이터가 평균에서 얼마나 흩어져 있는지"를 제곱해 다 더한 흩어짐 총량이다. 전체 흩어짐(`SS_total`) 중에서 그룹(유닛, 레시피) 평균 차이만으로 설명되는 몫(`SS_between`)의 비율이 **에타 제곱($\eta^2$, Eta-Squared)**이다.
 - **수식**:
   $$SS_{\text{total}} = \sum_{i=1}^{n} (x_i - \bar{x})^2, \qquad SS_{\text{between}} = \sum_{g} n_g (\bar{x}_g - \bar{x})^2, \qquad \eta^2 = \frac{SS_{\text{between}}}{SS_{\text{total}}}$$
   여기서 $x_i$는 개별 관측값, $\bar{x}$는 전체 평균, $g$는 그룹 번호, $n_g$는 그룹 $g$의 표본 개수, $\bar{x}_g$는 그룹 $g$의 평균이다.
@@ -190,19 +194,19 @@ ADsP나 기초 머신러닝을 공부했더라도 막상 시계열 이상탐지 
 
 ## 4. 평가 지표와 분모
 
-### 혼동행렬 기반 4개 지표(`Accuracy`, `Precision`, `Recall`, `FAR`)
+### 혼동행렬(Confusion Matrix) 기반 4개 지표: 정확도(Accuracy), 정밀도(Precision), 재현율(Recall), 오탐률(FAR, False Alarm Rate)
 
 - **한 줄 직관**: 이상탐지 지표가 헷갈리는 이유는 단 하나, **네 지표의 분모가 모두 다르기 때문**이다. 특히 고장이 드문 설비에서는 전부 정상이라고 찍어도 `Accuracy`가 90% 넘게 나오므로, 실제 고장 중 몇 %를 잡았는지(**`Recall`**)와 실제 정상 중 몇 %를 잘못 울렸는지(**`FAR`**)를 반드시 분리해 본다.
 - **수식 및 분모 비교표**:
 
 | 지표 | 한 줄 직관 | 수식 | 분모가 의미하는 집합 |
 | --- | --- | --- | --- |
-| **정확도(`Accuracy`)** | 전체 중 맞게 판정한 비율 | $\dfrac{TP + TN}{TP + TN + FP + FN}$ | **전체 표본** |
-| **정밀도(`Precision`)** | 모델이 고장이라 울린 것 중 진짜 고장 비율 | $\dfrac{TP}{TP + FP}$ | **모델이 고장으로 예측한 표본** |
-| **재현율(`Recall`)** | 실제 고장 중 모델이 놓치지 않고 잡은 비율 | $\dfrac{TP}{TP + FN}$ | **실제 고장 표본** |
-| **오탐률(`FAR`)** | 실제 정상인데 모델이 고장으로 잘못 울린 비율 | $\dfrac{FP}{FP + TN}$ | **실제 정상 표본** |
+| **정확도(Accuracy)** | 전체 중 맞게 판정한 비율 | $\dfrac{TP + TN}{TP + TN + FP + FN}$ | **전체 표본** |
+| **정밀도(Precision)** | 모델이 고장이라 울린 것 중 진짜 고장 비율 | $\dfrac{TP}{TP + FP}$ | **모델이 고장으로 예측한 표본** |
+| **재현율(Recall)** | 실제 고장 중 모델이 놓치지 않고 잡은 비율 | $\dfrac{TP}{TP + FN}$ | **실제 고장 표본** |
+| **오탐률(FAR, False Alarm Rate)** | 실제 정상인데 모델이 고장으로 잘못 울린 비율 | $\dfrac{FP}{FP + TN}$ | **실제 정상 표본** |
 
-여기서 $TP$는 실제 고장을 고장으로 맞힌 수, $FN$은 실제 고장을 정상으로 놓친 수, $FP$는 실제 정상을 고장으로 잘못 울린 수, $TN$은 실제 정상을 정상으로 맞힌 수다.
+여기서 $TP$(True Positive)는 실제 고장을 고장으로 맞힌 수, $FN$(False Negative)은 실제 고장을 정상으로 놓친 수, $FP$(False Positive)는 실제 정상을 고장으로 잘못 울린 수, $TN$(True Negative)은 실제 정상을 정상으로 맞힌 수다.
 
 - **손계산 예시**: 총 `100장`(실제 고장 `10장`, 실제 정상 `90장`)에서 `TP = 8`, `FN = 2`, `FP = 5`, `TN = 85`라면
   - **`Accuracy`** = `(8 + 85) / 100 = 93.0%`
@@ -227,13 +231,13 @@ ADsP나 기초 머신러닝을 공부했더라도 막상 시계열 이상탐지 
 | 용어 | 한 줄 의미 | 자세히 다루는 편 |
 | --- | --- | --- |
 | **층화(Stratification)** | 평소 값이 다른 운전 조건을 섞지 않고 그룹별로 나누어 기준을 잡는 것 | [기초 4편](/posts/phm-series-part4-operating-regime-and-density-clustering/) |
-| **OOD (`Not Matched`)** | 학습 때 보지 못한 신규 조건 입력을 억지로 점수화하지 않고 판정 보류하는 것 | [기초 4편](/posts/phm-series-part4-operating-regime-and-density-clustering/) |
-| **고윳값과 공분산 수축(`Shrinkage`)** | 표본이 적을 때 공분산의 최소 방향 분산이 `0`에 가까워지는 현상을 대각 수축으로 안정화하는 기법 | [기초 5편](/posts/phm-series-part5-one-class-learning-and-deviation-index/) |
-| **Clopper-Pearson CI** | 고장 표본이 `3~5건`뿐일 때 재현율의 불확실성 폭을 보여 주는 95% 신뢰구간 | [기초 6편](/posts/phm-series-part6-trend-alerting-and-scenario-validation/) |
-| **경험 베이즈 수축** | 표본이 적은 희귀 레시피의 평균을 전체 평균 쪽으로 당겨 안정화하는 추정법 | [심화 3편](/posts/dicing-fdc-part3-confounding-control-and-rmd-shrinkage/) |
-| **`EWMA`** | 최근 값에 더 큰 가중치를 두어 블레이드 마모 같은 완만한 드리프트를 추적하는 이동평균 | [심화 3편](/posts/dicing-fdc-part3-confounding-control-and-rmd-shrinkage/) |
-| **특이 행렬과 `Comedian`** | 소표본에서 역행렬 계산이 깨지는 문제를 막기 위해 중앙값 기반으로 공분산을 추정하는 방법 | [심화 3편](/posts/dicing-fdc-part3-confounding-control-and-rmd-shrinkage/) |
-| **`EVT` / `POT` / `GPD`** | 비대칭 꼬리 분포에서 기준 초과 구간만 적합해 목표 오탐률 임계값을 계산하는 극단값 이론 | [심화 5편](/posts/dicing-fdc-part5-evt-spot-and-label-free-validation/) |
-| **PHM 3대 척도와 `precision@k`** | 정답 라벨이 부족할 때 열화 지표의 단조성, 추세성, 예지성과 상위 `k`건 경보 적중률로 검증하는 지표 | [심화 5편](/posts/dicing-fdc-part5-evt-spot-and-label-free-validation/) |
+| **OOD(Out-of-Distribution, 분포 밖 입력)** | 학습 때 보지 못한 신규 조건 입력을 억지로 점수화하지 않고 판정 보류(`Not Matched`)하는 것 | [기초 4편](/posts/phm-series-part4-operating-regime-and-density-clustering/) |
+| **고윳값(Eigenvalue)과 공분산 수축(Covariance Shrinkage)** | 표본이 적을 때 공분산의 최소 방향 분산이 `0`에 가까워지는 현상을 대각 수축으로 안정화하는 기법 | [기초 5편](/posts/phm-series-part5-one-class-learning-and-deviation-index/) |
+| **Clopper-Pearson CI(Confidence Interval, 신뢰구간)** | 고장 표본이 `3~5건`뿐일 때 재현율의 불확실성 폭을 보여 주는 95% 신뢰구간 | [기초 6편](/posts/phm-series-part6-trend-alerting-and-scenario-validation/) |
+| **경험 베이즈 수축(Empirical Bayes Shrinkage)** | 표본이 적은 희귀 레시피의 평균을 전체 평균 쪽으로 당겨 안정화하는 추정법 | [심화 3편](/posts/dicing-fdc-part3-confounding-control-and-rmd-shrinkage/) |
+| **EWMA(Exponentially Weighted Moving Average, 지수가중이동평균)** | 최근 값에 더 큰 가중치를 두어 블레이드 마모 같은 완만한 드리프트를 추적하는 이동평균 | [심화 3편](/posts/dicing-fdc-part3-confounding-control-and-rmd-shrinkage/) |
+| **특이 행렬(Singular Matrix)과 Comedian** | 소표본에서 역행렬 계산이 깨지는 문제를 막기 위해 중앙값 기반으로 공분산을 추정하는 방법 | [심화 3편](/posts/dicing-fdc-part3-confounding-control-and-rmd-shrinkage/) |
+| **EVT(Extreme Value Theory) / POT(Peaks-Over-Threshold) / GPD(Generalized Pareto Distribution)** | 비대칭 꼬리 분포에서 기준 초과 구간만 적합해 목표 오탐률 임계값을 계산하는 극단값 이론 | [심화 5편](/posts/dicing-fdc-part5-evt-spot-and-label-free-validation/) |
+| **PHM(Prognostics and Health Management) 3대 척도와 `precision@k`** | 정답 라벨이 부족할 때 열화 지표의 단조성, 추세성, 예지성과 상위 `k`건 경보 적중률로 검증하는 지표 | [심화 5편](/posts/dicing-fdc-part5-evt-spot-and-label-free-validation/) |
 
 이제 이 단어장을 옆에 두고 [1편: 설비 데이터 수집 품질과 제어 루프](/posts/phm-series-part1-timeseries-collection-and-control-loop/)부터 차례대로 읽으면, 수식과 코드가 등장할 때마다 기호의 의미를 바로 연결하며 읽을 수 있다.
