@@ -7,7 +7,7 @@ categories: ["AI", "Data"]
 draft: false
 ---
 
-[제조 시계열 이상탐지 1편](/posts/phm-series-part1-timeseries-collection-and-control-loop/)부터 [고속 절삭 FDC 심화 5편](/posts/dicing-fdc-part5-evt-spot-and-label-free-validation/)까지 실전 글을 읽다 보면, 알고리즘 자체보다 그 아래 깔린 통계와 확률 기초에서 먼저 멈칫하는 경우가 많다. 예를 들어 `MAD` 앞에 왜 `1.4826`을 곱하는지, 정규분포의 `3σ` 경보가 왜 두꺼운 꼬리 분포에서 오탐을 쏟아내는지, `ppf`나 `MLE`가 코드 한 줄 안에서 실제로 무슨 계산을 하는지 모르면 수식이 통째로 블랙박스가 된다.
+제조 시계열 이상탐지 수식과 코드를 읽다 보면, 알고리즘 자체보다 그 아래 깔린 통계와 확률 기초에서 먼저 멈칫하는 경우가 많다. 예를 들어 `MAD` 앞에 왜 `1.4826`을 곱하는지, 정규분포의 `3σ` 경보가 왜 두꺼운 꼬리 분포에서 오탐을 쏟아내는지, `ppf`나 `MLE`가 코드 한 줄 안에서 실제로 무슨 계산을 하는지 모르면 수식이 통째로 블랙박스가 된다.
 
 이 **이상탐지 기초 이론 5편 시리즈**는 사전 지식이 없다는 전제에서 출발해, 뒤편 개념을 앞에서 끌어다 쓰지 않도록 선수 순서대로 설계한 독립 입문서다. 1편에서는 모든 이상탐지의 바닥이 되는 **1차원 기술통계, 확률 기초, 정규분포, 로그 변환과 꼬리 분포(21개 개념)**를 다룬다.
 
@@ -39,7 +39,6 @@ draft: false
   mean_clean = np.mean(valid)              # 10.5
   mean_wrong = np.mean(np.nan_to_num(raw, nan=0.0))  # 8.4 (0 대체 시 왜곡)
   ```
-- **실전 연결**: [제조 시계열 이상탐지 1편](/posts/phm-series-part1-timeseries-collection-and-control-loop/)의 값 멈춤(`Range ≈ 0`) 진단과 `NaN` 보존 원칙, [3편](/posts/phm-series-part3-feature-extraction-and-robust-statistics/)의 이진 플래그 채널 제외 기준의 기반이다.
 
 ---
 
@@ -61,7 +60,6 @@ draft: false
   mean_val = np.mean(x)    # 14.0 (극단치 27에 끌림)
   med_val = np.median(x)   # 11.0 (극단치 영향 없음)
   ```
-- **실전 연결**: [기초 1편](/posts/phm-series-part1-timeseries-collection-and-control-loop/)부터 [심화 5편](/posts/dicing-fdc-part5-evt-spot-and-label-free-validation/)까지 모든 기준선 추정의 출발점이다.
 
 ---
 
@@ -89,7 +87,6 @@ draft: false
   std_smp = np.std(x, ddof=1)                       # 표본표준편차(분모 n-1) -> 7.31
   mad_val = np.median(np.abs(x - np.median(x)))     # 1.00
   ```
-- **실전 연결**: [기초 3편](/posts/phm-series-part3-feature-extraction-and-robust-statistics/) 강건 특징 요약, [기초 4편](/posts/phm-series-part4-operating-regime-and-density-clustering/) 점별 `MAD` 곡선 거리, [심화 3편](/posts/dicing-fdc-part3-confounding-control-and-rmd-shrinkage/) `MAD²` 강건 분산의 핵심이다.
 
 ---
 
@@ -113,7 +110,6 @@ draft: false
   fail60 = np.array([10.0, 10.0, 9999.0, 9999.0, 9999.0])  # 60% 오염
   med_40, med_60 = np.median(ok40), np.median(fail60)    # 11.0, 9999.0
   ```
-- **실전 연결**: [심화 3편](/posts/dicing-fdc-part3-confounding-control-and-rmd-shrinkage/)에서 왜 `Fast-MCD`와 `Comedian` 같은 고붕괴점(`50%`) 추정기가 필요한지 판단하는 기준이다.
 
 ---
 
@@ -141,7 +137,6 @@ draft: false
   pass_scores = np.array([1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 2.0, 8.0, 10.0])
   top3_mean = np.mean(np.sort(pass_scores)[-3:])        # 6.67
   ```
-- **실전 연결**: [기초 3편](/posts/phm-series-part3-feature-extraction-and-robust-statistics/) `p05`/`p95` 특징, [기초 4편](/posts/phm-series-part4-operating-regime-and-density-clustering/)과 [5편](/posts/phm-series-part5-one-class-learning-and-deviation-index/) 분위수 임계, [심화 5편](/posts/dicing-fdc-part5-evt-spot-and-label-free-validation/) 웨이퍼 단위 `Top-k` 집계의 원형이다.
 
 ---
 
@@ -171,13 +166,12 @@ draft: false
   tail_prob = 1.0 - cdf_at_196          # 1.96 초과 꼬리 확률 -> 0.0250 (2.5%)
   thr_995 = stats.norm.ppf(0.995)       # 상위 0.5% 경계값 역산 -> 2.5758
   ```
-- **실전 연결**: [기초 6편](/posts/phm-series-part6-trend-alerting-and-scenario-validation/) `beta.ppf` 신뢰구간과 [심화 5편](/posts/dicing-fdc-part5-evt-spot-and-label-free-validation/) `GPD` 누적분포 역산 임계값($z_q$)의 직접 기초다.
 
 ---
 
 ### 조건부 확률(Conditional Probability)과 기댓값(Expectation)
 
-- **왜 필요한가(동기)**: 심화 5편의 극단값 임계 공식은 "이미 1차 경계 $t$를 넘었을 때, 그중에서도 최종 경계 $z_q$를 넘을 확률"을 다룬다. 심화 4편의 트리 이상탐지는 "무작위 트리 100개를 돌렸을 때 평균적으로 몇 번 만에 고립되는가($E[h(x)]$)"를 계산한다. 두 개념이 각각 **조건부 확률**과 **기댓값**이다.
+- **왜 필요한가(동기)**: 극단값 임계 공식은 "이미 1차 경계 $t$를 넘었을 때, 그중에서도 최종 경계 $z_q$를 넘을 확률"을 다룬다. 트리 기반 이상탐지는 "무작위 트리 100개를 돌렸을 때 평균적으로 몇 번 만에 고립되는가($E[h(x)]$)"를 계산한다. 두 개념이 각각 **조건부 확률**과 **기댓값**이다.
 - **핵심 직관과 수식**:
   - **조건부 확률 $P(A \mid B)$**는 사건 $B$가 이미 일어났다는 조건 안에서 표본 공간을 $B$로 좁혀 놓았을 때 사건 $A$가 일어날 비율이다.
     $$P(A \mid B) = \frac{P(A \cap B)}{P(B)} \implies P(A \cap B) = P(B)\,P(A \mid B)$$
@@ -203,7 +197,6 @@ draft: false
   probs = np.array([0.7, 0.3])
   expected_depth = np.sum(depths * probs)      # 1.3
   ```
-- **실전 연결**: [심화 4편](/posts/dicing-fdc-part4-isolation-forest-eif-and-benchmarks/) $E[h(x)]$ 수식과 [심화 5편](/posts/dicing-fdc-part5-evt-spot-and-label-free-validation/) `POT` 꼬리 조건부 확률 분해($\frac{q n}{N_t}$)의 핵심이다.
 
 ---
 
@@ -227,7 +220,6 @@ draft: false
   with_rep = rng.choice(pool, size=4, replace=True)     # 복원 추출 (중복 허용)
   without_rep = rng.choice(pool, size=2, replace=False)  # 비복원 추출 (중복 불가)
   ```
-- **실전 연결**: [기초 6편](/posts/phm-series-part6-trend-alerting-and-scenario-validation/)에서 `i.i.d.` 배경 대신 블록 부트스트랩을 쓰는 이유와 [심화 4편](/posts/dicing-fdc-part4-isolation-forest-eif-and-benchmarks/) 비복원 서브샘플링의 기반이다.
 
 ---
 
@@ -254,7 +246,6 @@ draft: false
   scale_const = 1.0 / half_50          # MAD 환산 상수 -> 1.48260
   p_within_3s = stats.norm.cdf(3.0) - stats.norm.cdf(-3.0)  # 0.9973 (99.73%)
   ```
-- **실전 연결**: [기초 3편](/posts/phm-series-part3-feature-extraction-and-robust-statistics/) 강건 산포 추정과 [심화 5편](/posts/dicing-fdc-part5-evt-spot-and-label-free-validation/) `μ + 3σ` 한계 대조의 핵심 기반이다.
 
 ![표준정규분포 PDF의 68-95-99.7 법칙, MAD 반폭과 CDF-ppf 역산 구조](/images/phm-foundation/f1_pdf_cdf_ppf_normal.png)
 
@@ -283,7 +274,6 @@ draft: false
 
   chi2_thr99 = stats.chi2.ppf(0.99, df=5)   # 자유도 5, 상위 1% 경계 -> 15.09
   ```
-- **실전 연결**: [기초 5편](/posts/phm-series-part5-one-class-learning-and-deviation-index/)과 [6편](/posts/phm-series-part6-trend-alerting-and-scenario-validation/)에서 정상 마할라노비스 거리 제곱 $d^2 \sim \chi^2_p$ 이론 분포의 직접 기반이다.
 
 ---
 
@@ -305,7 +295,6 @@ draft: false
   z_normal = (27.0 - np.mean(x)) / np.std(x, ddof=0)    # 1.99 (< 3.0, 마스킹)
   z_robust = (27.0 - np.median(x)) / mad_scaled         # 10.79 (즉시 포착)
   ```
-- **실전 연결**: [심화 3편](/posts/dicing-fdc-part3-confounding-control-and-rmd-shrinkage/) 강건 공분산 추정과 [심화 4편](/posts/dicing-fdc-part4-isolation-forest-eif-and-benchmarks/) 서브샘플링이 마스킹을 푸는 원리의 기반이다.
 
 ![극단치 1개가 중심과 산포를 왜곡하는 크기와 일반 vs 강건 Z-score 마스킹 비교](/images/phm-foundation/f1_robust_location_scale.png)
 
@@ -337,7 +326,6 @@ draft: false
   exp_decay = np.exp(-1.0)              # 0.3679 (시간 상수 1 tau 경과 시 잔여 비율)
   score_2 = 2.0 ** (-np.array([0.5, 1.0, 2.0]))  # [0.71, 0.50, 0.25]
   ```
-- **실전 연결**: [기초 3편](/posts/phm-series-part3-feature-extraction-and-robust-statistics/) 1차 지수 응답($e^{-t/\tau}$), [기초 5편](/posts/phm-series-part5-one-class-learning-and-deviation-index/) 편차 지수(`DI`) $\log_{10}$ 압축, [심화 4편](/posts/dicing-fdc-part4-isolation-forest-eif-and-benchmarks/) `Isolation Forest` $2^{-E[h]/c}$ 점수의 수학 기반이다.
 
 ---
 
@@ -362,7 +350,6 @@ draft: false
   med_ln, mean_ln = np.median(ln_x), np.mean(ln_x)  # 약 0.99, 약 1.23 (중앙값 < 평균)
   skew_val = stats.skew(ln_x)                       # 약 2.59 (강한 양의 왜도)
   ```
-- **실전 연결**: [심화 5편](/posts/dicing-fdc-part5-evt-spot-and-label-free-validation/)에서 오른쪽 비대칭 이상 점수 분포를 합성해 `μ + 3σ` vs `EVT`를 비교하는 원형 분포다.
 
 ---
 
@@ -378,7 +365,7 @@ draft: false
     여기서 $\lambda > 0$은 지수 분포의 감쇠율, $x_m > 0$은 파레토 분포의 최소 시작값, $\alpha > 0$은 꼬리 지수다($\alpha$가 작을수록 꼬리가 더 두껍다).
 - **자주 하는 착각과 주의점**:
   - **기호 중복 주의**: 여기서 $\lambda$는 지수 분포 감쇠율, $\alpha$는 파레토 꼬리 지수로 쓰였다(2편 고윳값 $\lambda$, 3편 `EWMA` 계수 $\lambda$, 5편 유의수준 $\alpha$와 문맥이 다르다).
-  - 지수 꼬리($e^{-x}$)는 $x$가 `10`만 되어도 $e^{-10} \approx 0.000045$로 거의 `0`이 되지만, 파레토 꼬리($x^{-2}$)는 $x = 10$이어도 `0.01`(`1%`)로 여전히 `200배` 넘게 남아 있다. 심화 5편의 **일반화 파레토 분포(`GPD`)**는 형상 파라미터 $\gamma = 0$이면 지수 꼬리, $\gamma > 0$이면 파레토 꼬리로 두 세계를 하나의 식으로 통합한다.
+  - 지수 꼬리($e^{-x}$)는 $x$가 `10`만 되어도 $e^{-10} \approx 0.000045$로 거의 `0`이 되지만, 파레토 꼬리($x^{-2}$)는 $x = 10$이어도 `0.01`(`1%`)로 여전히 `200배` 넘게 남아 있다. 극단값 이론에서 쓰는 **일반화 파레토 분포(`GPD`)**는 형상 파라미터 $\gamma = 0$이면 지수 꼬리, $\gamma > 0$이면 파레토 꼬리로 두 세계를 하나의 식으로 통합한다.
 - **손계산 예시**: $x_m = 1$일 때 $x = 10$을 넘을 꼬리 확률을 비교하면, 지수 분포($\lambda = 1$)는 $e^{-10} \approx 0.0045\%$에 불과하지만 파레토 분포($\alpha = 2$)는 $(1/10)^2 = 1.00\%$로 `220배` 크다.
 - **파이썬 코드**:
   ```python
@@ -388,13 +375,12 @@ draft: false
   tail_pareto = (1.0 / 10.0) ** 2.0    # 0.0100000 (1.00%)
   ratio = tail_pareto / tail_exp       # 약 220.3배
   ```
-- **실전 연결**: [심화 5편](/posts/dicing-fdc-part5-evt-spot-and-label-free-validation/) `EVT`/`POT`/`GPD`가 꼬리만 떼어 모델링하는 직접 원형 분포다.
 
 ---
 
 ### 분포 적합(Distribution Fitting), 형상/척도 파라미터와 최대우도추정(`MLE`)
 
-- **왜 필요한가(동기)**: 심화 5편 코드에는 `genpareto.fit(excess)`라는 한 줄이 등장한다. 관측된 초과값 데이터만 넘겼는데 파이썬이 어떻게 최적의 분포 곡선 파라미터($\gamma, \sigma$)를 찾아내는지 알아야 추정 실패(소표본 불안정)도 이해할 수 있다.
+- **왜 필요한가(동기)**: 이상탐지 코드에는 `genpareto.fit(excess)`처럼 관측된 초과값 데이터만 넘겨 분포 곡선 파라미터($\gamma, \sigma$)를 자동으로 찾는 구문이 자주 등장한다. 이 한 줄 안에서 어떤 계산이 일어나는지 알아야 소표본일 때 추정이 왜 흔들리는지도 이해할 수 있다.
 - **핵심 직관과 수식**:
   - **분포 적합(Distribution Fitting)**은 관측된 데이터 히스토그램에 가장 잘 들어맞는 확률분포의 파라미터를 찾는 과정이다. 많은 꼬리 분포는 분포의 **전체 가로 폭**을 결정하는 **척도 파라미터(Scale, $\sigma$)**와 **꼬리가 얼마나 두껍게 휘는지** 결정하는 **형상 파라미터(Shape, $\gamma$)**로 조절된다.
   - **최대우도추정(`MLE`, Maximum Likelihood Estimation)**은 "어떤 파라미터 $\theta$를 넣었을 때, 지금 내 손에 있는 관측 데이터 $x_1, \dots, x_n$이 실제로 나올 결합 확률(우도, Likelihood)이 가장 커지는가?"를 찾는 가장 표준적인 추정 원리다. 확률을 계속 곱하면 `0`으로 사라지므로, 앞서 배운 자연로그 $\ln$을 씌워 **로그 우도 합**을 최대화한다.
@@ -414,7 +400,6 @@ draft: false
   _, scale_mle = stats.expon.fit(obs, floc=0)   # 2.0
   lam_mle = 1.0 / scale_mle                     # 0.50
   ```
-- **실전 연결**: [심화 5편](/posts/dicing-fdc-part5-evt-spot-and-label-free-validation/) `genpareto.fit(excess)`의 내부 파라미터 추정 원리다.
 
 ---
 
@@ -434,7 +419,6 @@ draft: false
   mixed = np.array([9.0, 10.0, 11.0, 19.0, 20.0, 21.0])
   z_valley = (15.0 - np.mean(mixed)) / np.std(mixed, ddof=0)  # 0.0 (빈 골짜기를 정상으로 오판)
   ```
-- **실전 연결**: [기초 4편](/posts/phm-series-part4-operating-regime-and-density-clustering/) 운전 조건 층화, [심화 3편](/posts/dicing-fdc-part3-confounding-control-and-rmd-shrinkage/)과 [4편](/posts/dicing-fdc-part4-isolation-forest-eif-and-benchmarks/) 단일 타원 한계와 `EIF` 도입의 직접 동기다.
 
 ![정규 vs 두꺼운 꼬리, 자유도별 카이제곱 분포, 단봉 vs 다봉 분포 3패널 비교](/images/phm-foundation/f1_tails_chi2_multimodal.png)
 
