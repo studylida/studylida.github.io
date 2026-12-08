@@ -441,6 +441,8 @@ draft: false
   - **행렬식(Determinant, $\det(A)$) 먼저 이해하기**: 정사각 행렬 $A$를 공간에 곱하면 도형이 늘어나거나 줄어든다. 이때 **도형의 넓이(3차원에서는 부피)가 몇 배로 변하는지** 나타내는 숫자 하나가 행렬식이다. $2 \times 2$ 행렬 $A = \begin{pmatrix} a & b \\ c & d \end{pmatrix}$에서는 두 열벡터 $(a, c)$와 $(b, d)$가 만드는 평행사변형의 넓이(부호 포함)가 정확히 아래와 같다.
     $$\det(A) = ad - bc$$
     - 만약 $\det(A) = 0$이면 2차원 면적이 `0`짜리 1차원 선분으로 납작하게 찌그러졌다는 뜻이다. 종이를 한 줄로 꾹 눌러 납작하게 만들어 버리면 원래 넓이로 되돌릴 수 없듯, **$\det(A) = 0$인 행렬은 되돌리는 변환(역행렬)이 존재하지 않는다**.
+
+![행렬식의 기하학적 의미: 넓이가 8배로 유지되는 변환과 넓이가 0인 선분으로 붕괴하는 변환 비교](/images/phm-foundation/f2_determinant_area.png)
   - **역행렬(Inverse Matrix, $A^{-1}$)**: 정사각 행렬 $A$에 곱했을 때 단위 행렬 $I$로 되돌리는 행렬이다($A A^{-1} = A^{-1} A = I$). 숫자 `5`의 역수가 `1/5`이듯, $A^{-1}$은 행렬 변환을 원상태로 되돌린다.
   - **일반 $2 \times 2$ 행렬의 역행렬 공식**:
     $$A = \begin{pmatrix} a & b \\ c & d \end{pmatrix} \implies A^{-1} = \frac{1}{ad - bc}\begin{pmatrix} d & -b \\ -c & a \end{pmatrix} \qquad (\text{단, } \det(A) = ad - bc \neq 0)$$
@@ -530,12 +532,13 @@ draft: false
   - 어떤 행렬 $A$를 벡터에 곱하면 위 왼쪽 그림의 일반 벡터 $u$처럼 보통은 방향이 꺾이고 길이도 바뀐다. 그런데 행렬을 곱해도 **방향은 그대로 유지된 채 길이만 $\lambda$배 늘어나거나 줄어드는 특별한 축 방향**이 있다.
     $$A v = \lambda v \qquad (v \neq 0)$$
     여기서 $v$를 **고유벡터(Eigenvector)**, 스칼라 배수 $\lambda$를 **고윳값(Eigenvalue)**이라고 부른다.
-  - **특성방정식(Characteristic Equation)은 왜 저렇게 생겼는가**: 행렬 $A$에서 고윳값 $\lambda$를 찾아내는 방정식은 위 식에서 딱 3단계로 나온다.
+  - **특성방정식(Characteristic Equation)**: 행렬 $A$에서 고윳값 $\lambda$를 구할 때 쓰는 방정식을 **특성방정식**이라고 부르며, 식은 아래와 같다.
+    $$\det(A - \lambda I) = 0$$
+    행렬 $A$의 가장 본질적인 성질(어느 축으로 몇 배 늘리는가 = 고윳값 $\lambda$)을 결정짓는 방정식이라서 "특성방정식"이라는 이름이 붙었다. 이 식은 $A v = \lambda v$에서 딱 3단계로 유도된다.
     1. 우변을 좌변으로 넘긴다: $A v - \lambda v = 0$.
     2. 숫자 $\lambda$는 행렬 $A$에서 바로 뺄 수 없으므로 단위 행렬 $I$를 붙여 행렬 모양을 맞춘다: $(A - \lambda I)v = 0$.
-    3. 만약 행렬 $(A - \lambda I)$에 역행렬이 존재한다면, 양변에 역행렬을 곱해 $v = (A - \lambda I)^{-1} \cdot 0 = 0$(영벡터)밖에 나오지 않는다. 우리가 찾는 것은 영벡터가 아닌 진짜 주축 방향($v \neq 0$)이므로, **$(A - \lambda I)$는 역행렬이 없어야 한다 — 즉 행렬식이 `0`이어야 한다**.
-    $$\det(A - \lambda I) = 0$$
-    행렬 $A$의 가장 본질적인 성질(어느 축으로 몇 배 늘리는가 = 고윳값 $\lambda$)을 결정짓는 방정식이라서 **"특성방정식"**이라고 부른다. 일반 $2 \times 2$ 행렬 $A = \begin{pmatrix} a & b \\ c & d \end{pmatrix}$에서는 아래 이차방정식을 풀어 두 고윳값 $\lambda_1, \lambda_2$를 구한다.
+    3. 만약 행렬 $(A - \lambda I)$에 역행렬이 존재한다면, 양변에 역행렬을 곱해 $v = (A - \lambda I)^{-1} \cdot 0 = 0$(영벡터)밖에 나오지 않는다. 우리가 찾는 것은 영벡터가 아닌 진짜 주축 방향($v \neq 0$)이므로, **$(A - \lambda I)$는 역행렬이 없어야 한다 — 즉 행렬식이 `0`이어야 한다($\det(A - \lambda I) = 0$)**.
+    일반 $2 \times 2$ 행렬 $A = \begin{pmatrix} a & b \\ c & d \end{pmatrix}$에서는 아래 이차방정식을 풀어 두 고윳값 $\lambda_1, \lambda_2$를 구한다.
     $$\det\begin{pmatrix} a - \lambda & b \\ c & d - \lambda \end{pmatrix} = (a - \lambda)(d - \lambda) - bc = 0$$
   - **행렬식과 특이 행렬(Singular Matrix)**: 행렬식 $\det(A)$는 모든 고윳값의 곱($\lambda_1 \lambda_2 \cdots \lambda_d$)과 같다. 고윳값 중 **하나라도 `0`**이 있으면 $\det(A) = 0$이 되어 2차원 타원이 1차원 선분으로 납작하게 찌그러지며, 이런 행렬을 **특이 행렬(Singular Matrix)**이라고 부른다. 특이 행렬은 역행렬이 존재하지 않는다.
 - **자주 하는 착각과 주의점**:
