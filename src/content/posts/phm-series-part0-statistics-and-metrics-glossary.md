@@ -7,9 +7,9 @@ categories: ["AI", "Data"]
 draft: false
 ---
 
-같은 설비 기록도 정상 기준과 평가 분모를 어떻게 정하느냐에 따라 다르게 읽힌다. 극단치 하나가 섞였을 때는 평균과 중앙값을 비교하고, 재현율을 읽을 때는 실제 이상을 어떤 단위로 셌는지부터 확인한다. 이 글은 두 시리즈에 나오는 통계와 평가 용어를 손계산과 NumPy 예제로 정리한다.
+센서값 네 개가 10, 10, 11, 12일 때 평균은 10.75, 중앙값은 10.5다. 여기에 27이 하나 들어오면 평균은 14.0이 되지만 중앙값은 11.0이다. 평소 센서값을 대표하는 수치를 고를 때는 이런 값 하나가 기준을 얼마나 움직이는지부터 본다.
 
-[제조 시계열 이상탐지](/posts/phm-series-part1-timeseries-collection-and-control-loop/)는 설비 기록의 품질과 평가 단위부터 정한다. [고속 절삭 FDC](/posts/dicing-fdc-part1-dicing-physics-and-sampling-limits/)는 절삭 부하 변화를 신호로 어디까지 볼 수 있는지부터 따진다. 각 절을 차례로 읽거나 글 끝의 표에서 본편의 기법으로 바로 이동할 수 있다.
+이 글은 [제조 시계열 이상탐지](/posts/phm-series-part1-timeseries-collection-and-control-loop/)와 [고속 절삭 FDC](/posts/dicing-fdc-part1-dicing-physics-and-sampling-limits/)에서 사용하는 통계와 평가 지표를 모아 둔 용어집이다. 센서값을 요약하는 방법부터 탐지 결과를 세는 방법까지 작은 숫자로 직접 계산해 본다.
 
 ---
 
